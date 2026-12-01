@@ -27,18 +27,13 @@ class OrderService(
     private val productRepository: ProductRepository,
     private val stockItemRepository: StockItemRepository
 ) {
-    // Пагинация обязательна по заданию: findAll без Pageable использовать нельзя
     fun getAllOrders(pageable: Pageable): Page<OrderResponse> =
-        orderRepository.findAll(pageable).map { order ->
-            OrderResponse(
-                id = order.id,
-                customerId = order.customer.id,
-                status = order.status.name,
-                totalAmount = order.totalAmount,
-                createdAt = order.createdAt,
-                items = order.items.map { it.toResponse() }
-            )
-        }
+        orderRepository.findAll(pageable).map { it.toResponse() }
+
+    fun getOrder(id: Long): OrderResponse =
+        orderRepository.findById(id).orElseThrow {
+            NotFoundException("Заказ с ID $id не найден")
+        }.toResponse()
 
     @Transactional
     fun createOrder(request: OrderRequest): OrderResponse {
@@ -49,7 +44,7 @@ class OrderService(
             NotFoundException("Клиент с ID $customerId не найден")
         }
 
-        // 2. Создаём заказ: сущность без аргументов конструктора, поля заполняем присваиванием
+        // 2. Создаём заказ
         val order = Order()
         order.customer = customer
         order.status = OrderStatus.CREATED
@@ -76,7 +71,6 @@ class OrderService(
                 throw NotFoundException("Товар ${product.name} отсутствует на складах")
             }
 
-            // Берём первый склад с остатками (для простоты)
             val stockItem = stockItems.first()
             val available = stockItem.quantity - stockItem.reserved
             if (available < quantity) {
@@ -109,15 +103,24 @@ class OrderService(
         orderRepository.save(savedOrder)
 
         // 6. Формируем ответ
-        return OrderResponse(
-            id = savedOrder.id,
-            customerId = customer.id,
-            status = savedOrder.status.name,
-            totalAmount = savedOrder.totalAmount,
-            createdAt = savedOrder.createdAt,
-            items = savedItems.map { it.toResponse() }
-        )
+        return savedOrder.toResponse()
     }
+
+    fun deleteOrder(id: Long) {
+        val order = orderRepository.findById(id).orElseThrow {
+            NotFoundException("Заказ с ID $id не найден")
+        }
+        orderRepository.delete(order)
+    }
+
+    private fun Order.toResponse() = OrderResponse(
+        id = id,
+        customerId = customer.id,
+        status = status.name,
+        totalAmount = totalAmount,
+        createdAt = createdAt,
+        items = items.map { it.toResponse() }
+    )
 
     private fun OrderItem.toResponse() = OrderItemResponse(
         id = id,
