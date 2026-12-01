@@ -3,6 +3,8 @@ package ru.itmo.warehousehub.entity
 import jakarta.persistence.*
 import java.math.BigDecimal
 import java.time.LocalDateTime
+import java.util.UUID
+import ru.itmo.warehousehub.entity.OrderStatus
 
 @Entity
 @Table(name = "orders")
@@ -12,7 +14,9 @@ class Order {
     var id: Long? = null
 
     @Column(nullable = false)
-    var status: String? = null
+    @Enumerated(EnumType.STRING)
+    var status: OrderStatus = OrderStatus.CREATED
+
 
     @Column(name = "created_at", nullable = false, updatable = false)
     var createdAt: LocalDateTime = LocalDateTime.now()
