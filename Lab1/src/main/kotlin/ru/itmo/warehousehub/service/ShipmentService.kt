@@ -7,6 +7,8 @@ import org.springframework.transaction.annotation.Transactional
 import ru.itmo.warehousehub.dto.ShipmentRequest
 import ru.itmo.warehousehub.dto.ShipmentResponse
 import ru.itmo.warehousehub.entity.Shipment
+import ru.itmo.warehousehub.entity.ShipmentStatus
+import ru.itmo.warehousehub.entity.UserRole
 import ru.itmo.warehousehub.exception.BadRequestException
 import ru.itmo.warehousehub.exception.NotFoundException
 import ru.itmo.warehousehub.repository.OrderRepository
@@ -34,7 +36,7 @@ class ShipmentService(
         }
         val shipment = Shipment()
         shipment.order = order
-        shipment.status = request.status ?: "PENDING"
+        shipment.status = request.status ?: ShipmentStatus.PENDING
         request.courierId?.let { shipment.courier = findCourier(it) }
         return shipmentRepository.save(shipment).toResponse()
     }
@@ -47,13 +49,13 @@ class ShipmentService(
 
     // Транзакция: при смене статуса проставляются отметки времени отправки/доставки
     @Transactional
-    fun updateStatus(id: Long, status: String): ShipmentResponse {
+    fun updateStatus(id: Long, status: ShipmentStatus): ShipmentResponse {
         val shipment = findEntity(id)
         shipment.status = status
-        if (status == "IN_TRANSIT" && shipment.dispatchedAt == null) {
+        if (status == ShipmentStatus.IN_TRANSIT && shipment.dispatchedAt == null) {
             shipment.dispatchedAt = LocalDateTime.now()
         }
-        if (status == "DELIVERED") {
+        if (status == ShipmentStatus.DELIVERED) {
             shipment.deliveredAt = LocalDateTime.now()
         }
         return shipmentRepository.save(shipment).toResponse()
@@ -67,7 +69,7 @@ class ShipmentService(
         userRepository.findById(courierId).orElseThrow {
             NotFoundException("Курьер с ID $courierId не найден")
         }.also {
-            if (it.role != "COURIER") {
+            if (it.role != UserRole.COURIER) {
                 throw BadRequestException("Пользователь с ID $courierId не является курьером")
             }
         }
@@ -81,7 +83,7 @@ class ShipmentService(
         id = id,
         orderId = order.id,
         courierId = courier?.id,
-        status = status,
+        status = status.name,
         dispatchedAt = dispatchedAt,
         deliveredAt = deliveredAt
     )

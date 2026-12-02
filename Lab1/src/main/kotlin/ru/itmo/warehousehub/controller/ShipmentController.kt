@@ -14,6 +14,8 @@ import ru.itmo.warehousehub.dto.ShipmentRequest
 import ru.itmo.warehousehub.dto.ShipmentResponse
 import ru.itmo.warehousehub.service.ShipmentService
 import java.net.URI
+import ru.itmo.warehousehub.entity.ShipmentStatus
+
 
 @RestController
 @RequestMapping("/api/shipments")
@@ -50,12 +52,13 @@ class ShipmentController(
     ): ResponseEntity<ShipmentResponse> =
         ResponseEntity.ok(shipmentService.updateCourier(id, courierId))
 
-    @PutMapping("/{id}/status")
-    fun updateStatus(
-        @PathVariable id: Long,
-        @RequestParam status: String
-    ): ResponseEntity<ShipmentResponse> =
-        ResponseEntity.ok(shipmentService.updateStatus(id, status))
+        @PutMapping("/{id}/status")
+        fun updateStatus(
+            @PathVariable id: Long,
+            @RequestParam status: ShipmentStatus
+        ): ResponseEntity<ShipmentResponse> =
+            ResponseEntity.ok(shipmentService.updateStatus(id, status))
+
 
     @DeleteMapping("/{id}")
     fun delete(@PathVariable id: Long): ResponseEntity<Void> {

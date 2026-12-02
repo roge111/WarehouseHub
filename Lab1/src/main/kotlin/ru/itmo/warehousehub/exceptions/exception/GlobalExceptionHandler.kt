@@ -1,5 +1,6 @@
 package ru.itmo.warehousehub.exception
 
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 import jakarta.servlet.http.HttpServletRequest
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DataIntegrityViolationException
@@ -76,4 +77,10 @@ class GlobalExceptionHandler {
         )
         return ResponseEntity.status(status).body(body)
     }
+
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException::class)
+    fun handleTypeMismatch(e: MethodArgumentTypeMismatchException): ResponseEntity<Map<String, String>> =
+        ResponseEntity.badRequest().body(mapOf("error" to "Некорректное значение параметра: ${e.name}"))
+
 }

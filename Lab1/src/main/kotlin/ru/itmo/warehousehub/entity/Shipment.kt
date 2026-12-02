@@ -18,8 +18,9 @@ class Shipment {
     @JoinColumn(name = "courier_id")
     var courier: User? = null
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    var status: String? = null
+    var status: ShipmentStatus = ShipmentStatus.PENDING
 
     @Column(name = "dispatched_at")
     var dispatchedAt: LocalDateTime? = null
