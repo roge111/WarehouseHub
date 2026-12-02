@@ -1,6 +1,7 @@
 package ru.itmo.warehousehub.exception
 
 import jakarta.servlet.http.HttpServletRequest
+import org.slf4j.LoggerFactory
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -13,6 +14,8 @@ import java.time.LocalDateTime
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
+
+    private val log = LoggerFactory.getLogger(GlobalExceptionHandler::class.java)
 
     // Валидация @Valid на теле запроса — 400
     @ExceptionHandler(MethodArgumentNotValidException::class)
@@ -49,9 +52,10 @@ class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "Некорректный запрос", request, message = ex.message)
     }
 
-    // Всё непредвиденное — 500, без стектрейса наружу
+    // Всё непредвиденное — 500, без стектрейса наружу, но с полным стеком в лог
     @ExceptionHandler(Exception::class)
     fun handleInternal(ex: Exception, request: HttpServletRequest): ResponseEntity<ErrorResponse> {
+        log.error("Необработанное исключение на {} {}", request.method, request.requestURI, ex)
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Внутренняя ошибка сервера", request)
     }
 
