@@ -1,0 +1,168 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: warehousehub-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  eureka-server:
+    build: .
+    image: warehousehub-lab2:latest
+    container_name: eureka-server
+    restart: unless-stopped
+    command: ["java", "-jar", "/app/jars/eureka-server.jar"]
+    environment:
+      SERVER_PORT: 8761
+    ports:
+      - "8761:8761"
+
+  config-server:
+    build: .
+    image: warehousehub-lab2:latest
+    container_name: config-server
+    restart: unless-stopped
+    command: ["java", "-jar", "/app/jars/config-server.jar"]
+    environment:
+      SERVER_PORT: 8888
+    ports:
+      - "8888:8888"
+    depends_on:
+      - eureka-server
+
+  gateway:
+    build: .
+    image: warehousehub-lab2:latest
+    container_name: gateway
+    restart: unless-stopped
+    command: ["java", "-jar", "/app/jars/gateway.jar"]
+    environment:
+      SERVER_PORT: 8080
+      EUREKA_URL: http://eureka-server:8761/eureka
+      CONFIG_SERVER_URL: http://config-server:8888
+    ports:
+      - "8080:8080"
+    depends_on:
+      - eureka-server
+      - config-server
+
+  user-service:
+    build: .
+    image: warehousehub-lab2:latest
+    container_name: user-service
+    restart: unless-stopped
+    command: ["java", "-jar", "/app/jars/user-service.jar"]
+    environment:
+      SERVER_PORT: 8081
+      EUREKA_URL: http://eureka-server:8761/eureka
+      CONFIG_SERVER_URL: http://config-server:8888
+      DB_URL: jdbc:postgresql://postgres:5432/user_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      config-server:
+        condition: service_started
+
+  product-service:
+    build: .
+    image: warehousehub-lab2:latest
+    container_name: product-service
+    restart: unless-stopped
+    command: ["java", "-jar", "/app/jars/product-service.jar"]
+    environment:
+      SERVER_PORT: 8082
+      EUREKA_URL: http://eureka-server:8761/eureka
+      CONFIG_SERVER_URL: http://config-server:8888
+      DB_URL: jdbc:postgresql://postgres:5432/product_db
+      R2DBC_URL: r2dbc:postgresql://postgres:5432/product_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      config-server:
+        condition: service_started
+
+  inventory-service:
+    build: .
+    image: warehousehub-lab2:latest
+    container_name: inventory-service
+    restart: unless-stopped
+    command: ["java", "-jar", "/app/jars/inventory-service.jar"]
+    environment:
+      SERVER_PORT: 8083
+      EUREKA_URL: http://eureka-server:8761/eureka
+      CONFIG_SERVER_URL: http://config-server:8888
+      DB_URL: jdbc:postgresql://postgres:5432/inventory_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      config-server:
+        condition: service_started
+
+  order-service:
+    build: .
+    image: warehousehub-lab2:latest
+    container_name: order-service
+    restart: unless-stopped
+    command: ["java", "-jar", "/app/jars/order-service.jar"]
+    environment:
+      SERVER_PORT: 8084
+      EUREKA_URL: http://eureka-server:8761/eureka
+      CONFIG_SERVER_URL: http://config-server:8888
+      DB_URL: jdbc:postgresql://postgres:5432/order_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      config-server:
+        condition: service_started
+
+  shipment-service:
+    build: .
+    image: warehousehub-lab2:latest
+    container_name: shipment-service
+    restart: unless-stopped
+    command: ["java", "-jar", "/app/jars/shipment-service.jar"]
+    environment:
+      SERVER_PORT: 8085
+      EUREKA_URL: http://eureka-server:8761/eureka
+      CONFIG_SERVER_URL: http://config-server:8888
+      DB_URL: jdbc:postgresql://postgres:5432/shipment_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      config-server:
+        condition: service_started
+
+volumes:
+  pgdata:
