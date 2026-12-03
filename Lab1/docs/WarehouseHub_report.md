@@ -38,6 +38,9 @@
 | stock_movements | id, склад, товар, тип движения, количество |
 | shipments | id, заказ, курьер, статус |
 
+
+![ER-диаграмма WarehouseHub](../DB_diagram/WarehouseHub_ER.png)
+
 ## 3. Миграции Flyway
 
 - **V1__warehouse_hub.sql** — базовая схема: таблицы users, products, warehouses, stock_items, suppliers, supplier_products, orders, order_items, stock_movements, shipments. В таблице orders поле customer_id — BIGINT NOT NULL REFERENCES users(id); в users — роль VARCHAR(32) NOT NULL (CUSTOMER, COURIER, ADMIN).
